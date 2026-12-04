@@ -60,6 +60,18 @@
               Object.fromEntries(Object.entries(model.getAttribute('scale')).map(([k, v]) => [k, v * 1.2]))) });
         }
 
+        const position = model.getAttribute('position');
+        model.removeAttribute('animation__jump');
+        model.setAttribute('animation__jump', {
+          property: 'position',
+          dur: 450,
+          easing: 'easeOutQuad',
+          dir: 'alternate',
+          loop: 2,
+          from: AFRAME.utils.coordinates.stringify(position),
+          to: AFRAME.utils.coordinates.stringify({ x: position.x, y: position.y + 0.5, z: position.z })
+        });
+
         const rotation = model.getAttribute('rotation');
         model.removeAttribute('animation__flip');
         model.setAttribute('animation__flip', {
@@ -131,7 +143,7 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
-      <a-entity id="cat" tap-action="clip: jump_animation; sound: #meow; caption: 🌀 ตีลังกา!">
+      <a-entity id="cat" tap-action="clip: jump_animation; sound: #meow; caption: 🌀 กระโดดตีลังกา!">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
