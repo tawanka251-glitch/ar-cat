@@ -12,7 +12,7 @@
   <script>
     /* ===== ส่วนนี้ไม่ต้องแก้ · component "tap-action" = สิ่งที่เกิดขึ้นเมื่อผู้ใช้แตะโมเดล =====
        ใช้ใน HTML แบบนี้:  tap-action="clip: jump_animation; sound: #meow; caption: ข้อความ"
-       1) แตะเพื่อเล่นคลิปแอนิเมชัน 1 รอบ แล้วกลับไปเล่นคลิป idle
+       1) แตะเพื่อเล่นคลิปแอนิเมชัน 1 รอบ พร้อมตีลังกา แล้วกลับไปเล่นคลิป idle
        2) เล่นเสียง (sound) และแสดงคำบรรยาย (caption) บนจอ สำหรับผู้ที่ปิดเสียงหรือได้ยินไม่ชัด
        3) ถ้าโมเดลไม่มีคลิปแอนิเมชัน จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
     AFRAME.registerComponent('tap-action', {
@@ -59,6 +59,16 @@
             from: AFRAME.utils.coordinates.stringify(model.getAttribute('scale')), to: AFRAME.utils.coordinates.stringify(
               Object.fromEntries(Object.entries(model.getAttribute('scale')).map(([k, v]) => [k, v * 1.2]))) });
         }
+
+        const rotation = model.getAttribute('rotation');
+        model.removeAttribute('animation__flip');
+        model.setAttribute('animation__flip', {
+          property: 'rotation',
+          dur: 900,
+          easing: 'easeInOutSine',
+          from: AFRAME.utils.coordinates.stringify(rotation),
+          to: AFRAME.utils.coordinates.stringify({ x: rotation.x + 360, y: rotation.y, z: rotation.z })
+        });
 
         // 2) เสียง + 3) คำบรรยาย
         if (d.sound && window.LAB.soundOn) {
@@ -121,7 +131,7 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
-      <a-entity id="cat" tap-action="clip: jump_animation; sound: #meow; caption: 🔊 เมี้ยว~ (แตะซ้ำเพื่อดูท่าอื่น)">
+      <a-entity id="cat" tap-action="clip: jump_animation; sound: #meow; caption: 🌀 ตีลังกา!">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
