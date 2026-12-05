@@ -11,8 +11,8 @@
 
   <script>
     /* ===== ส่วนนี้ไม่ต้องแก้ · component "tap-action" = สิ่งที่เกิดขึ้นเมื่อผู้ใช้แตะโมเดล =====
-       ใช้ใน HTML แบบนี้:  tap-action="clip: jump_animation; sound: #meow; caption: ข้อความ"
-       1) แตะเพื่อเล่นคลิปแอนิเมชัน 1 รอบ พร้อมตีลังกา แล้วกลับไปเล่นคลิป idle
+       ใช้ใน HTML แบบนี้:  tap-action="clip: jump_animation; sound: #siuuu; caption: ข้อความ"
+       1) เล่นเสียงทันทีเมื่อแตะ แล้วรอ 2 วินาทีก่อนเล่นคลิปกระโดดตีลังกา
        2) เล่นเสียง (sound) และแสดงคำบรรยาย (caption) บนจอ สำหรับผู้ที่ปิดเสียงหรือได้ยินไม่ชัด
        3) ถ้าโมเดลไม่มีคลิปแอนิเมชัน จะเด้งขยายแทน ผู้ใช้จึงยังเห็นว่าแตะแล้ว "มีอะไรเกิดขึ้น" */
     AFRAME.registerComponent('tap-action', {
@@ -24,6 +24,7 @@
       init: function () {
         this.count = 0;
         this.model = this.el.querySelector('[gltf-model]') || this.el;
+        this.motion = this.model.parentEl || this.model;
         this.clips = [];
         this.model.addEventListener('model-loaded', e => {
           this.clips = (e.detail.model.animations || []).map(a => a.name);
@@ -32,9 +33,25 @@
         this.el.addEventListener('click', () => this.act());
       },
       act: function () {
-        const d = this.data, model = this.model;
+        const d = this.data;
         this.count++;
         window.LAB.tapped(this.count);
+
+        // เริ่มเสียงทันที แล้วค่อยเล่นท่ากระโดดหลังเสียงเริ่ม 2 วินาที
+        if (d.sound && window.LAB.soundOn) {
+          const a = document.querySelector(d.sound);
+          if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+        }
+        if (d.caption) window.LAB.caption(d.caption);
+
+        clearTimeout(this.actionTimer);
+        this.actionTimer = setTimeout(() => {
+          this.actionTimer = null;
+          this.playAction();
+        }, 2000);
+      },
+      playAction: function () {
+        const d = this.data, model = this.model;
 
         // 1) แอนิเมชัน
         const mixer = model.getAttribute('animation-mixer');
@@ -60,34 +77,26 @@
               Object.fromEntries(Object.entries(model.getAttribute('scale')).map(([k, v]) => [k, v * 1.2]))) });
         }
 
-        const position = model.getAttribute('position');
-        model.removeAttribute('animation__jump');
-        model.setAttribute('animation__jump', {
+        const motion = this.motion;
+        motion.removeAttribute('animation__jump');
+        motion.setAttribute('animation__jump', {
           property: 'position',
-          dur: 450,
+          dur: 400,
           easing: 'easeOutQuad',
           dir: 'alternate',
           loop: 2,
-          from: AFRAME.utils.coordinates.stringify(position),
-          to: AFRAME.utils.coordinates.stringify({ x: position.x, y: position.y + 0.5, z: position.z })
+          from: '0 0 0',
+          to: '0 0.5 0'
         });
 
-        const rotation = model.getAttribute('rotation');
-        model.removeAttribute('animation__flip');
-        model.setAttribute('animation__flip', {
+        motion.removeAttribute('animation__flip');
+        motion.setAttribute('animation__flip', {
           property: 'rotation',
-          dur: 900,
+          dur: 800,
           easing: 'easeInOutSine',
-          from: AFRAME.utils.coordinates.stringify(rotation),
-          to: AFRAME.utils.coordinates.stringify({ x: rotation.x + 360, y: rotation.y, z: rotation.z })
+          from: '0 0 0',
+          to: '0 0 360'
         });
-
-        // 2) เสียง + 3) คำบรรยาย
-        if (d.sound && window.LAB.soundOn) {
-          const a = document.querySelector(d.sound);
-          if (a) { a.currentTime = 0; a.play().catch(() => {}); }
-        }
-        if (d.caption) window.LAB.caption(d.caption);
       }
     });
   </script>
@@ -129,7 +138,7 @@
     <!-- ② แก้ได้: ไฟล์โมเดลและเสียง อยู่ในโฟลเดอร์ assets (ชื่อไฟล์ต้องตรงทุกตัวอักษร) -->
     <a-assets>
       <a-asset-item id="catModel" src="assets/cute-cat-animated.glb"></a-asset-item>
-      <audio id="meow" src="assets/meow.mp3" preload="auto"></audio>
+      <audio id="siuuu" src="assets/Cristiano%20SIUUU%20Muchas%20-%20QuickSounds.com.mp3" preload="auto"></audio>
     </a-assets>
 
     <!-- กล้อง + ตัวตรวจการแตะ: แตะได้เฉพาะวัตถุที่มี class="clickable" (ไม่ต้องแก้) -->
@@ -143,15 +152,17 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
 
       <!-- ⑤ แก้ได้: สิ่งที่เกิดขึ้นเมื่อแตะ (clip = ชื่อคลิปแอนิเมชัน · sound = id เสียง · caption = คำบรรยาย) -->
-      <a-entity id="cat" tap-action="clip: jump_animation; sound: #meow; caption: 🌀 กระโดดตีลังกา!">
+      <a-entity id="cat" tap-action="clip: jump_animation; sound: #siuuu; caption: 🌀 SIUUU! กระโดดตีลังกา!">
 
         <!-- ③ แก้ได้: ตำแหน่ง/การหมุน/ขนาดของโมเดล
              การ์ดตั้งหรือเปิดบนจอ → rotation="0 0 0" · การ์ดวางราบบนโต๊ะ → rotation="90 0 0" (ให้โมเดลยืนขึ้นจากการ์ด)
              โมเดลใหญ่หรือเล็กเกิน → เปิดลิงก์ต่อท้าย ?debug ดูขนาดจริงและค่า scale ที่แนะนำ
              ④ แก้ได้: animation-mixer="clip: ชื่อคลิปที่เล่นวนตลอด" (ดูชื่อคลิปจาก ?debug) -->
-        <a-gltf-model class="clickable" src="#catModel"
-                      position="0 -0.3 0" rotation="0 90 0" scale="0.5 0.5 0.5"
-                      animation-mixer="clip: ^(?!jump_animation$).*; useRegExp: true; loop: repeat"></a-gltf-model>
+        <a-entity id="catMotion">
+          <a-gltf-model class="clickable" src="#catModel"
+                        position="0 -0.3 0" rotation="0 90 0" scale="0.5 0.5 0.5"
+                        animation-mixer="clip: ^(?!jump_animation$).*; useRegExp: true; loop: repeat"></a-gltf-model>
+        </a-entity>
 
         <!-- พื้นที่แตะที่ใหญ่กว่าตัวแมว (มองไม่เห็น) ช่วยให้แตะโดนง่ายบนจอเล็ก · ปรับขนาดตามโมเดลของตัวเอง -->
         <a-box class="clickable" position="0 0 0" width="0.8" height="0.8" depth="0.4"
